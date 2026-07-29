@@ -347,16 +347,28 @@ def register_portfolio_lab_routes(app: FastAPI, ctx: RouteContext) -> None:
                 detail="Portfolio Lab AI is not configured on this server. Set ANTHROPIC_API_KEY.",
             )
 
-        from price_fetcher import get_price_from_market
+        from price_fetcher import fmp_quotes, get_price_from_market
 
         now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+        # One batched FMP call covers every us-stock holding; anything it misses
+        # (crypto, unknown tickers) falls through to the per-symbol path below.
+        batch: dict = {}
+        stock_symbols = [r["symbol"] for r in rows if r["market"] == "us-stock"]
+        if stock_symbols:
+            try:
+                batch = fmp_quotes(stock_symbols)
+            except Exception:
+                batch = {}
+
         enriched = []
         for row in rows:
-            current_price = None
-            try:
-                current_price = get_price_from_market(row["symbol"], now, row["market"])
-            except Exception:
-                current_price = None
+            current_price = batch.get(row["symbol"].strip().upper())
+            if current_price is None:
+                try:
+                    current_price = get_price_from_market(row["symbol"], now, row["market"])
+                except Exception:
+                    current_price = None
 
             price_for_calc = current_price if current_price is not None else row["avg_cost"]
             shares = float(row["shares"])
