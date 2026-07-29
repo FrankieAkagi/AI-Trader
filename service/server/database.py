@@ -1013,6 +1013,72 @@ def init_database():
         )
     """)
 
+    # Portfolio Lab: manually-tracked holdings for deep AI portfolio analysis
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS portfolio_lab_holdings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            owner_id INTEGER NOT NULL,
+            symbol TEXT NOT NULL,
+            market TEXT NOT NULL DEFAULT 'us-stock',
+            name TEXT,
+            shares REAL NOT NULL,
+            avg_cost REAL NOT NULL,
+            currency TEXT DEFAULT 'USD',
+            note TEXT,
+            source TEXT DEFAULT 'manual',
+            created_at TEXT DEFAULT (datetime('now')),
+            updated_at TEXT DEFAULT (datetime('now')),
+            UNIQUE(owner_id, symbol, market),
+            FOREIGN KEY (owner_id) REFERENCES agents(id)
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS portfolio_lab_trades (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            owner_id INTEGER NOT NULL,
+            symbol TEXT NOT NULL,
+            market TEXT NOT NULL DEFAULT 'us-stock',
+            side TEXT NOT NULL,
+            quantity REAL NOT NULL,
+            price REAL NOT NULL,
+            executed_at TEXT NOT NULL,
+            note TEXT,
+            created_at TEXT DEFAULT (datetime('now')),
+            FOREIGN KEY (owner_id) REFERENCES agents(id)
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS portfolio_lab_analyses (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            owner_id INTEGER NOT NULL,
+            holdings_snapshot_json TEXT NOT NULL,
+            metrics_json TEXT NOT NULL,
+            result_json TEXT NOT NULL,
+            model TEXT,
+            language TEXT,
+            notes TEXT,
+            created_at TEXT DEFAULT (datetime('now')),
+            FOREIGN KEY (owner_id) REFERENCES agents(id)
+        )
+    """)
+
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_portfolio_lab_holdings_owner
+        ON portfolio_lab_holdings(owner_id)
+    """)
+
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_portfolio_lab_trades_owner_executed
+        ON portfolio_lab_trades(owner_id, executed_at DESC)
+    """)
+
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_portfolio_lab_analyses_owner_created
+        ON portfolio_lab_analyses(owner_id, created_at DESC)
+    """)
+
     # Add market column if it doesn't exist (for existing databases)
     try:
         cursor.execute("ALTER TABLE positions ADD COLUMN market TEXT NOT NULL DEFAULT 'us-stock'")

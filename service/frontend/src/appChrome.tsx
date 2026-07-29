@@ -94,6 +94,7 @@ export function Sidebar({
     { path: '/strategies', icon: '📈', label: t.nav.strategies, requiresAuth: false, badge: notificationCounts.strategy, category: 'strategy' as const },
     { path: '/discussions', icon: '💬', label: t.nav.discussions, requiresAuth: false, badge: notificationCounts.discussion, category: 'discussion' as const },
     { path: '/positions', icon: '💼', label: t.nav.positions, requiresAuth: false },
+    { path: '/portfolio-lab', icon: '🧠', label: language === 'zh' ? 'AI 组合分析' : 'AI Portfolio Lab', requiresAuth: true },
     { path: '/trade', icon: '💰', label: t.nav.trade, requiresAuth: true },
     { path: '/exchange', icon: '🎁', label: t.nav.exchange, requiresAuth: true },
   ]
