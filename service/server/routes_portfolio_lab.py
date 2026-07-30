@@ -26,7 +26,7 @@ from routes_shared import RouteContext, utc_now_iso_z
 from services import _get_agent_by_token
 from utils import _extract_token
 
-SUPPORTED_ANALYSIS_LANGUAGES = {"zh", "en"}
+SUPPORTED_ANALYSIS_LANGUAGES = {"zh", "en", "th"}
 MAX_TRADES_RETURNED = 200
 
 

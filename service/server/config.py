@@ -28,7 +28,7 @@ ALPHA_VANTAGE_API_KEY = os.getenv("ALPHA_VANTAGE_API_KEY", "demo")
 
 # AI Portfolio Lab (Claude-powered deep portfolio analysis + screenshot import)
 ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "").strip()
-ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-sonnet-4-5-20250929").strip() or "claude-sonnet-4-5-20250929"
+ANTHROPIC_MODEL = os.getenv("ANTHROPIC_MODEL", "claude-opus-5").strip() or "claude-opus-5"
 
 # Market data endpoints
 # Hyperliquid public info endpoint (used for crypto quotes; no API key required)

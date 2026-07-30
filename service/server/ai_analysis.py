@@ -21,7 +21,27 @@ _JSON_FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL)
 LANGUAGE_NAMES = {
     "zh": "Simplified Chinese (简体中文)",
     "en": "English",
+    "th": "Thai (ภาษาไทย)",
 }
+
+# Adaptive thinking exists on Claude 4.6 and newer. Older models want the legacy
+# budget_tokens shape instead, so we simply skip thinking for them rather than
+# sending a parameter the API would reject.
+_ADAPTIVE_THINKING_PREFIXES = (
+    "claude-opus-5",
+    "claude-opus-4-8",
+    "claude-opus-4-7",
+    "claude-opus-4-6",
+    "claude-sonnet-5",
+    "claude-sonnet-4-6",
+    "claude-fable-5",
+)
+
+
+def _thinking_param(model: str) -> Optional[Dict[str, str]]:
+    if model.startswith(_ADAPTIVE_THINKING_PREFIXES):
+        return {"type": "adaptive"}
+    return None
 
 
 def is_ai_configured() -> bool:
@@ -103,11 +123,10 @@ def extract_holdings_from_image(image_bytes: bytes, media_type: str) -> List[Dic
     client = _require_client()
     encoded = base64.b64encode(image_bytes).decode("ascii")
 
-    response = client.messages.create(
-        model=ANTHROPIC_MODEL,
-        max_tokens=2048,
-        temperature=0,
-        messages=[
+    request: Dict[str, Any] = {
+        "model": ANTHROPIC_MODEL,
+        "max_tokens": 8192,
+        "messages": [
             {
                 "role": "user",
                 "content": [
@@ -119,7 +138,14 @@ def extract_holdings_from_image(image_bytes: bytes, media_type: str) -> List[Dic
                 ],
             }
         ],
-    )
+    }
+    thinking = _thinking_param(ANTHROPIC_MODEL)
+    if thinking:
+        request["thinking"] = thinking
+
+    # Streaming keeps a slow vision pass from tripping the request timeout.
+    with client.messages.stream(**request) as stream:
+        response = stream.get_final_message()
 
     text = "".join(block.text for block in response.content if getattr(block, "type", None) == "text")
     parsed = _extract_json(text)
@@ -186,7 +212,7 @@ this shape:
   "closing_note": <string, 2-3 sentences, encouraging and human>
 }
 
-Write every string value in {language}. theme_breakdown weight_pct values should roughly sum to 100. \
+Write every string value in {{LANGUAGE}}. theme_breakdown weight_pct values should roughly sum to 100. \
 Cover every holding you were given in position_notes."""
 
 
@@ -201,7 +227,9 @@ def generate_portfolio_analysis(
 
     client = _require_client()
     language_name = LANGUAGE_NAMES.get(language, LANGUAGE_NAMES["en"])
-    system_prompt = ANALYSIS_SYSTEM_PROMPT.format(language=language_name)
+    # Plain replace, not str.format: the prompt contains a literal JSON schema
+    # whose braces would be read as format fields.
+    system_prompt = ANALYSIS_SYSTEM_PROMPT.replace("{{LANGUAGE}}", language_name)
 
     user_payload = {
         "portfolio_metrics": metrics,
@@ -209,12 +237,11 @@ def generate_portfolio_analysis(
         "investor_notes": (user_notes or "").strip() or None,
     }
 
-    response = client.messages.create(
-        model=ANTHROPIC_MODEL,
-        max_tokens=4096,
-        temperature=0.4,
-        system=system_prompt,
-        messages=[
+    request: Dict[str, Any] = {
+        "model": ANTHROPIC_MODEL,
+        "max_tokens": 16000,
+        "system": system_prompt,
+        "messages": [
             {
                 "role": "user",
                 "content": (
@@ -224,7 +251,15 @@ def generate_portfolio_analysis(
                 ),
             }
         ],
-    )
+    }
+    thinking = _thinking_param(ANTHROPIC_MODEL)
+    if thinking:
+        request["thinking"] = thinking
+
+    # A deep review is a long generation; stream it so we never hit the
+    # non-streaming request timeout.
+    with client.messages.stream(**request) as stream:
+        response = stream.get_final_message()
 
     text = "".join(block.text for block in response.content if getattr(block, "type", None) == "text")
     parsed = _extract_json(text)

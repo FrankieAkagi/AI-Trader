@@ -299,6 +299,9 @@ export function PortfolioLabPage({ token }: { token: string }) {
   const [savingCandidates, setSavingCandidates] = useState(false)
 
   const [notes, setNotes] = useState('')
+  // Language the AI writes its review in. Defaults to the app language but is
+  // separate from it, so a Thai reader can keep an English UI.
+  const [outputLanguage, setOutputLanguage] = useState<'zh' | 'en' | 'th'>(language === 'zh' ? 'zh' : 'en')
   const [analyzing, setAnalyzing] = useState(false)
   const [analysis, setAnalysis] = useState<AnalysisResult | null>(null)
   const [metrics, setMetrics] = useState<Metrics | null>(null)
@@ -583,7 +586,7 @@ export function PortfolioLabPage({ token }: { token: string }) {
       const res = await fetch(`${API_BASE}/portfolio-lab/analyze`, {
         method: 'POST',
         headers: authHeaders(token),
-        body: JSON.stringify({ language, notes: notes.trim() || undefined }),
+        body: JSON.stringify({ language: outputLanguage, notes: notes.trim() || undefined }),
       })
       const data = await res.json()
       if (res.ok) {
@@ -912,6 +915,18 @@ export function PortfolioLabPage({ token }: { token: string }) {
             onChange={(e) => setNotes(e.target.value)}
             placeholder={zh ? '例如：我风险承受能力中等，目标是 5 年后退休，希望减少波动' : 'e.g. Moderate risk tolerance, retiring in 5 years, want less volatility'}
           />
+        </div>
+        <div className="form-group">
+          <label className="form-label">{zh ? '分析报告语言' : 'Report language'}</label>
+          <select
+            className="form-select"
+            value={outputLanguage}
+            onChange={(e) => setOutputLanguage(e.target.value as 'zh' | 'en' | 'th')}
+          >
+            <option value="en">English</option>
+            <option value="zh">简体中文</option>
+            <option value="th">ภาษาไทย</option>
+          </select>
         </div>
         <button className="btn btn-primary" onClick={handleAnalyze} disabled={analyzing || holdings.length === 0}>
           {analyzing ? (zh ? 'AI 正在深度分析中，请稍候...' : 'AI is analyzing deeply, please wait...') : (zh ? '开始深度分析' : 'Run Deep Analysis')}

@@ -315,6 +315,26 @@ textarea#pasteBox:focus{outline:none; border-color:var(--accent); box-shadow:0 0
 .stamp{font-family:'Plex Mono',monospace; font-size:11px; color:var(--ink-3)}
 .srcbadge{display:inline-flex; align-items:center; font-family:'Mali',sans-serif; font-weight:700; font-size:11px;
   line-height:2; padding:0 11px; border-radius:999px; border:2px solid var(--line); box-shadow:2px 2px 0 var(--line)}
+
+/* ---- AI commentary ---- */
+.feedrow select{flex:0 0 auto; background:var(--sunken); border:2.5px solid var(--line); border-radius:12px;
+  color:var(--ink); padding:9px 12px; font-family:'Mali',sans-serif; font-weight:600; font-size:13px; cursor:pointer}
+.feedrow select:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft)}
+.aiout:empty{display:none}
+.aiout{margin-top:18px; background:var(--sunken); border:2.5px solid var(--line); border-radius:16px;
+  box-shadow:var(--stick-sm); padding:18px 20px; font-size:14.5px; line-height:1.95; color:var(--ink)}
+.aiout h3{font-family:'Chonburi',serif; font-weight:400; font-size:17px; line-height:1.7; margin:20px 0 8px; color:var(--ink)}
+.aiout h3:first-child{margin-top:0}
+.aiout p{margin:0 0 12px}
+.aiout ul{margin:0 0 12px; padding-left:22px}
+.aiout li{margin-bottom:7px}
+.aiout b,.aiout strong{font-weight:800; color:var(--ink)}
+.aiout code{font-family:'Plex Mono',monospace; font-size:12.5px; background:var(--card);
+  border:1.5px solid var(--line-soft); border-radius:6px; padding:1px 5px}
+.aiout .cursor{display:inline-block; width:9px; height:2px; background:var(--accent);
+  vertical-align:2px; animation:blink 1s steps(2,start) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion: reduce){.aiout .cursor{animation:none}}
 </style>
 
 <div class="wrap">
@@ -419,10 +439,41 @@ textarea#pasteBox:focus{outline:none; border-color:var(--accent); box-shadow:0 0
 
   <div id="report"></div>
 
+  <section class="panel" id="aiPanel">
+    <div class="panel-head">
+      <div class="h2wrap"><h2>ให้ AI อ่านพอร์ตให้ฟังอีกชั้น</h2><svg class="h2sq" viewBox="0 0 230 9" preserveAspectRatio="none" aria-hidden="true"><path class="sqp"></path></svg></div>
+      <span id="aiStamp" class="stamp"></span>
+    </div>
+    <p class="note">ทุกอย่างข้างบนคือ<b>เลขที่หน้านี้คำนวณเอง</b> ส่วนนี้คือการส่งเลขชุดนั้นให้ Claude อ่าน
+    แล้วเล่ากลับมาเป็นภาษาคน &mdash; ตอบว่าจุดไหนน่าห่วงจริง อะไรพอทนได้ และถ้าจะขยับควรขยับตัวไหนก่อน</p>
+    <p class="note" style="margin-top:8px"><b>เรื่อง key ต้องอ่านให้จบ</b> &mdash; key ที่ใส่จะถูกเก็บใน localStorage
+    ของเบราว์เซอร์คุณเครื่องนี้เท่านั้น ไม่ได้ฝังมากับไฟล์ และไม่ถูกส่งไปที่ไหนนอกจาก api.anthropic.com โดยตรง
+    แต่ก็ห้ามใส่ key ในเครื่องที่คนอื่นใช้ร่วม และถ้าจะส่งไฟล์นี้ต่อให้ใคร เขาต้องใส่ key ของตัวเอง &mdash;
+    key นี้จ่ายเงินจากบัญชีคุณทุกครั้งที่เรียก</p>
+    <div class="feedrow">
+      <input id="aiKey" type="password" placeholder="วาง Anthropic API key (sk-ant-…)" autocomplete="off" spellcheck="false">
+      <select id="aiLang" aria-label="ภาษาที่ให้ AI ตอบ">
+        <option value="th">ไทย</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+    <div class="btnrow" style="margin-top:10px">
+      <button class="btn btn-go btn-sm" id="aiRun" type="button">ให้ AI วิเคราะห์</button>
+      <button class="btn btn-sm" id="aiStop" type="button" hidden>หยุด</button>
+    </div>
+    <div id="aiMsg" class="feedmsg"></div>
+    <div id="aiOut" class="aiout"></div>
+  </section>
+
   <footer class="foot">
-    <b>อ่านก่อนใช้งาน</b> &mdash; หน้านี้คำนวณทุกอย่างในเบราว์เซอร์ของคุณ ข้อมูลไม่ถูกส่งออกไปไหนเลย
-    ราคาปัจจุบันเป็นค่าที่คุณกรอกเอง ไม่ใช่ราคาสด &mdash; ค่าความผันผวนและค่าสหสัมพันธ์เป็น<b>ค่าประมาณตามประเภทสินทรัพย์</b> ไม่ใช่ค่าที่วัดจากราคาย้อนหลังจริง
-    ดูรายละเอียดสมมติฐานทั้งหมดได้ในหัวข้อ &ldquo;สมมติฐานที่ใช้&rdquo; ท้ายรายงาน &mdash; ทั้งหมดนี้เป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน
+    <b>อ่านก่อนใช้งาน</b> &mdash; รายงาน 14 หัวข้อทั้งหมดคำนวณในเบราว์เซอร์ของคุณ พอร์ตเก็บไว้ในเครื่องคุณเอง
+    ไม่มีเซิร์ฟเวอร์ของเราตรงกลาง &mdash; ข้อมูลจะออกจากเครื่องเฉพาะสองกรณีที่คุณกดเองและใส่ key ของคุณเอง คือ
+    <b>ดึงราคา</b> (ส่งแค่ชื่อย่อหุ้นไปที่ financialmodelingprep.com) และ <b>ให้ AI วิเคราะห์</b> (ส่งตัวเลขสรุปพอร์ตไปที่ api.anthropic.com)
+    ถ้าไม่กดสองปุ่มนั้น ก็ไม่มีอะไรออกไปเลย
+    <br><br>
+    ถ้าไม่ได้ดึงราคาย้อนหลัง ค่าความผันผวนและค่าสหสัมพันธ์จะเป็น<b>ค่าประมาณตามประเภทสินทรัพย์</b> ไม่ใช่ค่าที่วัดจากราคาจริง
+    (รายงานจะติดป้ายบอกไว้ว่ากำลังใช้แบบไหน) ดูสมมติฐานทั้งหมดได้ในหัวข้อ &ldquo;สมมติฐานที่ใช้&rdquo; ท้ายรายงาน
+    &mdash; ทั้งหมดนี้เป็นข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำการลงทุน
   </footer>
 </div>
 
@@ -655,6 +706,168 @@ const FEED = {
     throw lastErr || new Error('ไม่มี endpoint ประวัติราคาไหนใช้ได้');
   }
 };
+
+/* ---------- Claude commentary -------------------------------------------
+   Reads the numbers this page already computed and narrates them. The key is
+   the reader's own, kept in their localStorage and sent only to Anthropic; it
+   is never baked into this file. Requires a browser that is allowed to reach
+   api.anthropic.com, i.e. this file opened locally — a copy served from
+   claude.ai is blocked by CSP, and we say so plainly when the fetch fails. */
+const AI = {
+  url:'https://api.anthropic.com/v1/messages',
+  model:'claude-opus-5',
+  get key(){ try{ return localStorage.getItem('pxray.aikey')||''; }catch(e){ return ''; } },
+  set key(v){ try{ v?localStorage.setItem('pxray.aikey',v):localStorage.removeItem('pxray.aikey'); }catch(e){} },
+
+  /* the numeric brief — only computed values, no prose, so the model narrates
+     our maths instead of inventing its own */
+  brief(M, A){
+    const pct = n => Number(n.toFixed(2));
+    return {
+      currency: S.cur==='฿' ? 'THB' : 'USD',
+      risk_inputs: LIVE.sigmas
+        ? {source:'measured from real daily closes', trading_days:LIVE.days}
+        : {source:'asset-class estimates, not measured from price history'},
+      totals:{
+        market_value: pct(M.total), cost_basis: pct(M.totalCost),
+        unrealised_pnl: pct(M.pnl), unrealised_pnl_pct: pct(M.pnlPct), positions: A.n
+      },
+      scores:{
+        health: A.health, diversification: A.divScore, concentration: A.concScore,
+        volatility: A.volScore, momentum: A.momScore,
+        risk_level: ['low','moderate','high','very high'][A.riskIdx]
+      },
+      concentration:{
+        top_position: A.top?{symbol:A.top.sym, weight_pct:pct(A.top.w)}:null,
+        top3_weight_pct: pct(A.top3), hhi: Number(A.hhi.toFixed(4)),
+        effective_positions: Number(A.effN.toFixed(2)),
+        gini: Number(A.curve.gini.toFixed(3)),
+        sector_groups: A.sectors.map(s=>({group:s.label, weight_pct:pct(s.w)})),
+        asset_classes: A.classes.map(c=>({label:c.label, weight_pct:pct(c.w)}))
+      },
+      portfolio_risk:{
+        annual_volatility_pct: pct(A.RM.sigmaP*100),
+        weighted_avg_position_volatility_pct: pct(A.RM.wAvgVol*100),
+        diversification_ratio: Number(A.RM.divRatio.toFixed(3)),
+        avg_pairwise_correlation: Number(A.RM.avgCorr.toFixed(3)),
+        var95_annual: pct(A.VAR.annual.v95), var99_annual: pct(A.VAR.annual.v99),
+        expected_shortfall95_annual: pct(A.VAR.annual.es95)
+      },
+      correlated_blocs: A.blocs.map(b=>({symbols:b.members.map(r=>r.sym), combined_weight_pct:pct(b.weight)})),
+      positions: A.rows.map(r=>({
+        symbol:r.sym, group:r.group, weight_pct:pct(r.w),
+        unrealised_pnl_pct: pct(r.pnlPct), market_value: pct(r.value),
+        annual_volatility_pct: pct(r.c.sigma*100),
+        risk_contribution_pct: pct(r.c.riskPct),
+        beta_to_portfolio: Number(r.c.beta.toFixed(2)),
+        corr_to_portfolio: Number(r.c.corrToPort.toFixed(2)),
+        breakeven_gain_needed_pct: pct(r.be)
+      })),
+      /* positions eating more risk than their share of the money */
+      risk_hogs: A.riskHogs.map(c=>({symbol:c.sym, weight_pct:pct(c.weightPct),
+        risk_contribution_pct:pct(c.riskPct), gap_pts:pct(c.gap)})),
+      stress_tests: A.stress.map(s=>({scenario:s.name, portfolio_change_pct:pct(s.changePct), change:pct(s.change)})),
+      rebalance_cap25: A.planCap.trades.map(t=>({symbol:t.sym, action:t.side,
+        value:pct(Math.abs(t.deltaVal)), weight_from_pct:pct(t.from), weight_to_pct:pct(t.to)})),
+      trade_stats: S.trades.length ? {
+        realised_pnl: pct(A.realised.realised), closed_trades:A.realised.closed,
+        realised_wins:A.realised.wins, realised_losses:A.realised.losses,
+        open_winners:A.perf.winners, open_losers:A.perf.losers, recorded_trades:S.trades.length
+      } : null
+    };
+  },
+
+  system(lang){
+    const langName = lang==='th' ? 'Thai (ภาษาไทย)' : 'English';
+    return `You are a seasoned, straight-talking portfolio advisor sitting next to a retail investor, `+
+      `looking at a risk report their own tool just produced.\n\n`+
+      `You will be given ONLY computed numbers. Rules:\n`+
+      `- Ground every statement in those numbers, and quote the specific figure when you make a point.\n`+
+      `- Do NOT invent facts about specific companies, earnings, news, valuations or price targets. `+
+      `You may reason about what a ticker generally is (a chipmaker, an index ETF) but never about recent events.\n`+
+      `- If risk_inputs says the volatility and correlation are asset-class estimates rather than measured, `+
+      `say so once, early, and treat those numbers as rough.\n`+
+      `- Be direct about what is genuinely fragile. Do not soften a 60% single-name weight into a compliment. `+
+      `But stay warm and human — this is someone's actual money and they came to look at it honestly.\n`+
+      `- Explain any technical term in plain words the first time it appears.\n`+
+      `- Prioritise: say what matters most first. Do not restate every number back to them; they can already see the tables.\n\n`+
+      `Write in ${langName}. Format as Markdown using only: '## ' headings, '- ' bullets, **bold**, and plain paragraphs. `+
+      `No tables, no code blocks, no top-level '# ' heading.\n\n`+
+      `Use exactly these four sections, in this order:\n`+
+      `## สิ่งที่พอร์ตนี้กำลังบอก / What this portfolio is telling you  (2-3 short paragraphs, the honest read)\n`+
+      `## จุดที่น่าห่วงจริง / What actually worries me  (bullets, worst first, each with the number behind it)\n`+
+      `## จุดที่ทำมาดีแล้ว / What you already got right  (bullets, genuine ones only — if there is little, say little)\n`+
+      `## ถ้าจะขยับ ขยับตรงนี้ / If you move, move here  (numbered-feel bullets, concrete and sequenced, `+
+      `referencing the rebalance figures where useful; end with one sentence of encouragement)\n\n`+
+      `Translate those heading titles fully into the output language — write only the one language, not both.`;
+  },
+
+  async stream(M, A, lang, onText, signal){
+    const res = await fetch(this.url, {
+      method:'POST', signal,
+      headers:{
+        'content-type':'application/json',
+        'x-api-key': this.key,
+        'anthropic-version':'2023-06-01',
+        'anthropic-dangerous-direct-browser-access':'true'
+      },
+      body: JSON.stringify({
+        model:this.model, max_tokens:8000, stream:true,
+        thinking:{type:'adaptive'},
+        system:this.system(lang),
+        messages:[{role:'user', content:
+          `Here is the computed report for my portfolio. Read it and tell me straight.\n\n`+
+          '```json\n'+JSON.stringify(this.brief(M,A),null,1)+'\n```'}]
+      })
+    });
+    if(!res.ok){
+      const text = await res.text();
+      let d=null; try{ d=JSON.parse(text); }catch(e){}
+      throw new Error(`HTTP ${res.status} — ${(d&&d.error&&d.error.message)||text.slice(0,220)}`);
+    }
+    const reader = res.body.getReader(), dec = new TextDecoder();
+    let buf='', out='';
+    for(;;){
+      const {done, value} = await reader.read();
+      if(done) break;
+      buf += dec.decode(value, {stream:true});
+      const parts = buf.split('\n\n'); buf = parts.pop();
+      for(const part of parts){
+        for(const line of part.split('\n')){
+          if(!line.startsWith('data:')) continue;
+          let ev=null; try{ ev=JSON.parse(line.slice(5).trim()); }catch(e){ continue; }
+          /* text_delta only — adaptive thinking also streams thinking_delta,
+             which is the model's scratchpad and not part of the answer */
+          if(ev.type==='content_block_delta' && ev.delta && ev.delta.type==='text_delta'){
+            out += ev.delta.text; onText(out);
+          }
+          if(ev.type==='error') throw new Error(ev.error && ev.error.message || 'stream error');
+        }
+      }
+    }
+    return out;
+  }
+};
+
+/* the narrow slice of Markdown the prompt is allowed to produce */
+function mdToHtml(src){
+  const inline = s => esc(s)
+    .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
+    .replace(/`([^`]+)`/g,'<code>$1</code>');
+  const html=[]; let list=null;
+  const closeList = () => { if(list){ html.push(`<ul>${list.join('')}</ul>`); list=null; } };
+  String(src).split(/\r?\n/).forEach(raw=>{
+    const line = raw.trim();
+    if(!line){ closeList(); return; }
+    const h = line.match(/^#{2,3}\s+(.*)$/);
+    if(h){ closeList(); html.push(`<h3>${inline(h[1])}</h3>`); return; }
+    const li = line.match(/^(?:[-*]|\d+[.)])\s+(.*)$/);
+    if(li){ (list = list||[]).push(`<li>${inline(li[1])}</li>`); return; }
+    closeList(); html.push(`<p>${inline(line)}</p>`);
+  });
+  closeList();
+  return html.join('');
+}
 
 /* annualised sigma + correlation matrix computed from real daily closes */
 let LIVE = {sigmas:null, matrix:null, at:null, symbols:[], days:0};
@@ -1065,6 +1278,10 @@ function lorenzChart(curve){
 
 function hbars(items, opts){
   const o=Object.assign({W:430,rowH:27,padL:62,padR:56,signed:false,unit:'%',seed:3030},opts||{});
+  /* A signed chart puts the value label to the LEFT of a negative bar — exactly
+     where the right-aligned row label sits. Widen the gutter and left-align the
+     row label so the longest negative bar can never collide with it. */
+  if(o.signed && !(opts && opts.padL!==undefined)) o.padL=110;
   const n=items.length, H=8+n*o.rowH+6, iw=o.W-o.padL-o.padR;
   const max=Math.max(...items.map(i=>Math.abs(i.value)),0.0001), r=rng(o.seed);
   const mid=o.signed?o.padL+iw/2:o.padL, scale=o.signed?(iw/2)/max:iw/max;
@@ -1076,7 +1293,8 @@ function hbars(items, opts){
       const col=it.color||(it.value<0?'var(--neg)':'var(--pos)');
       return `<path d="${roughRectPath(x0,y,len,16,1.6,r)}" fill="${col}" fill-opacity=".85"
           stroke="var(--line)" stroke-width="1.9" stroke-linejoin="round"></path>
-        <text x="${o.padL-7}" y="${y+12}" text-anchor="end" style="font-size:10.5px;font-weight:700;fill:var(--ink)">${esc(it.label)}</text>
+        <text x="${o.signed?4:o.padL-7}" y="${y+12}" text-anchor="${o.signed?'start':'end'}"
+          style="font-size:10.5px;font-weight:700;fill:var(--ink)">${esc(it.label)}</text>
         <text x="${(o.signed?(it.value<0?x0-6:x0+len+6):o.padL+len+6).toFixed(1)}" y="${y+12}"
           text-anchor="${o.signed&&it.value<0?'end':'start'}" style="font-size:10px;fill:var(--ink-2)"
           >${it.text!==undefined?esc(it.text):((it.value>0&&o.signed?'+':'')+it.value.toFixed(1)+o.unit)}</text>`;
@@ -1824,6 +2042,47 @@ $('#fmpHist').addEventListener('click', async ()=>{
   msg('#feedMsg','ok', `คำนวณความเสี่ยงจากราคาจริงแล้ว · ใช้ ${real.days} วันทำการที่ทุกตัวมีข้อมูลตรงกัน · `+
     `σ ที่วัดได้: ${real.symbols.map((s,i)=>`${esc(s)} ${(real.sigmas[i]*100).toFixed(0)}%`).join(' · ')}`);
 });
+/* ---- Claude commentary ---- */
+try{ const k=AI.key; if(k) $('#aiKey').value=k; }catch(e){}
+$('#aiKey').addEventListener('change', ()=>{ AI.key=$('#aiKey').value.trim(); });
+let aiAbort=null;
+$('#aiStop').addEventListener('click', ()=>{ if(aiAbort) aiAbort.abort(); });
+$('#aiRun').addEventListener('click', async ()=>{
+  AI.key=$('#aiKey').value.trim();
+  if(!AI.key){ msg('#aiMsg','bad','ยังไม่ได้ใส่ Anthropic API key'); return; }
+  if(!S.pos.length){ msg('#aiMsg','bad','ยังไม่มีหุ้นในพอร์ต ใส่ข้อมูลก่อน'); return; }
+  const M=model(); if(!M.rows.length){ msg('#aiMsg','bad','พอร์ตยังคำนวณไม่ได้ ตรวจว่าใส่จำนวนกับราคาครบไหม'); return; }
+  const A=analyse(M), lang=$('#aiLang').value;
+
+  const out=$('#aiOut'), btn=$('#aiRun'), stop=$('#aiStop');
+  btn.disabled=true; stop.hidden=false; out.innerHTML='';
+  msg('#aiMsg','busy','Claude กำลังอ่านพอร์ต… (คิดอยู่ ยังไม่พิมพ์ก็ปกติ)');
+  aiAbort=new AbortController();
+  try{
+    const text = await AI.stream(M, A, lang, partial=>{
+      out.innerHTML = mdToHtml(partial)+'<span class="cursor"></span>';
+    }, aiAbort.signal);
+    out.innerHTML = mdToHtml(text);
+    $('#aiStamp').textContent = 'AI อ่านเมื่อ '+new Date().toLocaleString('th-TH');
+    msg('#aiMsg','ok','เสร็จแล้ว — อ่านเป็นความเห็นประกอบ ไม่ใช่คำแนะนำการลงทุน และตัวเลขทั้งหมดมาจากที่หน้านี้คำนวณเอง');
+  }catch(e){
+    const s=String(e && e.message || e);
+    if(/abort/i.test(s)){ msg('#aiMsg','bad','หยุดแล้ว'); }
+    else if(/Failed to fetch|NetworkError|load failed/i.test(s)){
+      msg('#aiMsg','bad','เรียก Anthropic API ไม่ได้ — ถ้าเปิดหน้านี้จาก claude.ai แปลว่าถูก CSP บล็อกตามคาด '+
+        'ส่วนนี้ใช้ได้เฉพาะตอนดาวน์โหลดไฟล์นี้ไปเปิดในเครื่องคุณเอง (ดับเบิลคลิกไฟล์) '+
+        'ส่วนรายงาน 14 หัวข้อข้างบนไม่ต้องต่อเน็ต ใช้ได้ทุกที่');
+    }
+    else if(/401|invalid x-api-key|authentication/i.test(s)){ msg('#aiMsg','bad','key ไม่ถูกต้องหรือหมดอายุ — ตรวจที่ console.anthropic.com'); }
+    else if(/credit|quota|billing/i.test(s)){ msg('#aiMsg','bad','บัญชี Anthropic เครดิตไม่พอ — เติมที่ console.anthropic.com'); }
+    else if(/429|rate/i.test(s)){ msg('#aiMsg','bad','เรียกถี่เกินไป รอสักครู่แล้วลองอีกครั้ง'); }
+    else msg('#aiMsg','bad',`ไม่สำเร็จ: ${esc(s)}`);
+  }finally{
+    aiAbort=null; btn.disabled=false; stop.hidden=true;
+    out.querySelectorAll('.cursor').forEach(c=>c.remove());
+  }
+});
+
 $('#themeBtn').addEventListener('click', ()=>{
   const cur=document.documentElement.getAttribute('data-theme');
   const isDark = cur ? cur==='dark' : matchMedia('(prefers-color-scheme: dark)').matches;
