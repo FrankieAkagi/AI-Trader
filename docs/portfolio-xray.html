@@ -777,8 +777,17 @@ const AI = {
     };
   },
 
+  /* headings are given in the target language only — handing the model a
+     "Thai / English" pair made it echo both into the output */
+  heads:{
+    th:['สิ่งที่พอร์ตนี้กำลังบอก','จุดที่น่าห่วงจริง','จุดที่ทำมาดีแล้ว','ถ้าจะขยับ ขยับตรงนี้'],
+    en:['What this portfolio is telling you','What actually worries me',
+        'What you already got right','If you move, move here']
+  },
+
   system(lang){
     const langName = lang==='th' ? 'Thai (ภาษาไทย)' : 'English';
+    const h = this.heads[lang] || this.heads.en;
     return `You are a seasoned, straight-talking portfolio advisor sitting next to a retail investor, `+
       `looking at a risk report their own tool just produced.\n\n`+
       `You will be given ONLY computed numbers. Rules:\n`+
@@ -793,13 +802,14 @@ const AI = {
       `- Prioritise: say what matters most first. Do not restate every number back to them; they can already see the tables.\n\n`+
       `Write in ${langName}. Format as Markdown using only: '## ' headings, '- ' bullets, **bold**, and plain paragraphs. `+
       `No tables, no code blocks, no top-level '# ' heading.\n\n`+
-      `Use exactly these four sections, in this order:\n`+
-      `## สิ่งที่พอร์ตนี้กำลังบอก / What this portfolio is telling you  (2-3 short paragraphs, the honest read)\n`+
-      `## จุดที่น่าห่วงจริง / What actually worries me  (bullets, worst first, each with the number behind it)\n`+
-      `## จุดที่ทำมาดีแล้ว / What you already got right  (bullets, genuine ones only — if there is little, say little)\n`+
-      `## ถ้าจะขยับ ขยับตรงนี้ / If you move, move here  (numbered-feel bullets, concrete and sequenced, `+
-      `referencing the rebalance figures where useful; end with one sentence of encouragement)\n\n`+
-      `Translate those heading titles fully into the output language — write only the one language, not both.`;
+      `Use exactly these four headings, verbatim and in this order — do not add, rename, `+
+      `translate or append anything to them:\n`+
+      `## ${h[0]}\n   → 2-3 short paragraphs, the honest read\n`+
+      `## ${h[1]}\n   → bullets, worst first, each with the number behind it\n`+
+      `## ${h[2]}\n   → bullets, genuine ones only; if there is little to praise, say little\n`+
+      `## ${h[3]}\n   → concrete sequenced bullets, referencing the rebalance figures where useful, `+
+      `ending with one sentence of encouragement\n\n`+
+      `Write the entire response in ${langName} only — never two languages side by side.`;
   },
 
   async stream(M, A, lang, onText, signal){
@@ -826,7 +836,7 @@ const AI = {
       throw new Error(`HTTP ${res.status} — ${(d&&d.error&&d.error.message)||text.slice(0,220)}`);
     }
     const reader = res.body.getReader(), dec = new TextDecoder();
-    let buf='', out='';
+    let buf='', out=''; this.truncated=false;
     for(;;){
       const {done, value} = await reader.read();
       if(done) break;
@@ -841,6 +851,7 @@ const AI = {
           if(ev.type==='content_block_delta' && ev.delta && ev.delta.type==='text_delta'){
             out += ev.delta.text; onText(out);
           }
+          if(ev.type==='message_delta' && ev.delta && ev.delta.stop_reason==='max_tokens') this.truncated=true;
           if(ev.type==='error') throw new Error(ev.error && ev.error.message || 'stream error');
         }
       }
@@ -2064,7 +2075,9 @@ $('#aiRun').addEventListener('click', async ()=>{
     }, aiAbort.signal);
     out.innerHTML = mdToHtml(text);
     $('#aiStamp').textContent = 'AI อ่านเมื่อ '+new Date().toLocaleString('th-TH');
-    msg('#aiMsg','ok','เสร็จแล้ว — อ่านเป็นความเห็นประกอบ ไม่ใช่คำแนะนำการลงทุน และตัวเลขทั้งหมดมาจากที่หน้านี้คำนวณเอง');
+    if(AI.truncated) msg('#aiMsg','bad','ข้อความยาวเกินโควตาที่ตั้งไว้ จึงถูกตัดกลางทาง — กดใหม่อีกครั้งได้ '+
+      'หรือลดจำนวนหุ้นในพอร์ตลงแล้วลองอีกที');
+    else msg('#aiMsg','ok','เสร็จแล้ว — อ่านเป็นความเห็นประกอบ ไม่ใช่คำแนะนำการลงทุน และตัวเลขทั้งหมดมาจากที่หน้านี้คำนวณเอง');
   }catch(e){
     const s=String(e && e.message || e);
     if(/abort/i.test(s)){ msg('#aiMsg','bad','หยุดแล้ว'); }
