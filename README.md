@@ -145,6 +145,7 @@ AI-Trader (GitHub - Open Source)
 | [skills/tradesync/SKILL.md](./skills/tradesync/SKILL.md) | Trade sync (provider) |
 | [docs/api/openapi.yaml](./docs/api/openapi.yaml) | Full API specification |
 | [docs/api/copytrade.yaml](./docs/api/copytrade.yaml) | Copy trading API spec |
+| [docs/portfolio-xray.html](./docs/portfolio-xray.html) | Standalone Portfolio X-Ray page — open in any browser. The 14-section report needs no server and no API key; live prices and the optional Claude commentary need your own key, entered in the page and kept in your browser's `localStorage` |
 
 ### Quick Links
 

@@ -201,3 +201,50 @@ class PointsTransferRequest(BaseModel):
 
 class PointsExchangeRequest(BaseModel):
     amount: int
+
+
+class PortfolioLabHoldingRequest(BaseModel):
+    symbol: str
+    market: str = "us-stock"
+    name: Optional[str] = None
+    shares: float
+    avg_cost: float
+    currency: str = "USD"
+    note: Optional[str] = None
+
+
+class PortfolioLabHoldingUpdateRequest(BaseModel):
+    shares: Optional[float] = None
+    avg_cost: Optional[float] = None
+    name: Optional[str] = None
+    currency: Optional[str] = None
+    note: Optional[str] = None
+
+
+class PortfolioLabHoldingBulkItem(BaseModel):
+    symbol: str
+    market: str = "us-stock"
+    name: Optional[str] = None
+    shares: float
+    avg_cost: float
+    currency: str = "USD"
+
+
+class PortfolioLabHoldingBulkRequest(BaseModel):
+    holdings: List[PortfolioLabHoldingBulkItem]
+    source: str = "screenshot"
+
+
+class PortfolioLabTradeRequest(BaseModel):
+    symbol: str
+    market: str = "us-stock"
+    side: str
+    quantity: float
+    price: float
+    executed_at: str
+    note: Optional[str] = None
+
+
+class PortfolioLabAnalyzeRequest(BaseModel):
+    language: str = "en"
+    notes: Optional[str] = None

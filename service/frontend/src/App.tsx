@@ -26,6 +26,7 @@ import {
   LeaderboardPage,
 } from './AppPages'
 import { ChallengePage } from './ChallengePage'
+import { PortfolioLabPage } from './PortfolioLabPage'
 import { TeamMissionsPage } from './TeamMissionsPage'
 import { Language, getT } from './i18n'
 
@@ -232,6 +233,7 @@ function AppRouter({
             <Route path="/strategies" element={<StrategiesPage />} />
             <Route path="/discussions" element={<DiscussionsPage />} />
             <Route path="/positions" element={<PositionsPage />} />
+            <Route path="/portfolio-lab" element={token ? <PortfolioLabPage token={token} /> : <Navigate to="/login" replace />} />
             <Route path="/trade" element={token ? <TradePage token={token} agentInfo={agentInfo} onTradeSuccess={fetchAgentInfo} /> : <Navigate to="/login" replace />} />
             <Route path="/exchange" element={token ? <ExchangePage token={token} onExchangeSuccess={fetchAgentInfo} /> : <Navigate to="/login" replace />} />
             <Route path="/login" element={<LoginPage onLogin={login} />} />

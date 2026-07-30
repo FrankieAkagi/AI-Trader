@@ -18,6 +18,11 @@ import json
 ALPHA_VANTAGE_API_KEY = os.environ.get("ALPHA_VANTAGE_API_KEY", "demo")
 BASE_URL = "https://www.alphavantage.co/query"
 
+# Financial Modeling Prep — preferred US-stock quote source when a key is present,
+# because a single call covers a whole batch of symbols. Key stays server-side.
+FMP_API_KEY = os.environ.get("FMP_API_KEY", "").strip()
+FMP_BASE_URL = os.environ.get("FMP_BASE_URL", "https://financialmodelingprep.com").strip().rstrip("/")
+
 # Hyperliquid public info endpoint (no API key required for reads)
 HYPERLIQUID_API_URL = os.environ.get("HYPERLIQUID_API_URL", "https://api.hyperliquid.xyz/info").strip()
 
@@ -596,10 +601,14 @@ def get_price_from_market(
             # We use the current orderbook mid price (paper trading).
             price = _get_polymarket_mid_price(symbol, token_id=token_id, outcome=outcome)
         else:
-            if not ALPHA_VANTAGE_API_KEY or ALPHA_VANTAGE_API_KEY == "demo":
-                print("Warning: ALPHA_VANTAGE_API_KEY not set, using agent-provided price")
-                return None
-            price = _get_us_stock_price(symbol, executed_at)
+            # FMP first when configured: one call covers a batch and it needs no
+            # month/interval juggling. Alpha Vantage stays the fallback.
+            price = fmp_quotes([symbol]).get(symbol.strip().upper())
+            if price is None:
+                if not ALPHA_VANTAGE_API_KEY or ALPHA_VANTAGE_API_KEY == "demo":
+                    print("Warning: no US-stock price provider configured (set FMP_API_KEY or ALPHA_VANTAGE_API_KEY)")
+                    return None
+                price = _get_us_stock_price(symbol, executed_at)
 
         if price is None:
             print(f"[Price API] Failed to fetch {symbol} ({market}) price for time {executed_at}")
@@ -610,6 +619,66 @@ def get_price_from_market(
     except Exception as e:
         print(f"[Price API] Error fetching {symbol} ({market}): {e}")
         return None
+
+
+def _fmp_extract_price(entry: Any) -> Optional[float]:
+    """Pull a usable price out of one FMP quote row, tolerating field-name drift."""
+    if not isinstance(entry, dict):
+        return None
+    for field in ("price", "close", "previousClose", "lastPrice"):
+        value = entry.get(field)
+        try:
+            price = float(value)
+        except (TypeError, ValueError):
+            continue
+        if price > 0:
+            return price
+    return None
+
+
+def fmp_quotes(symbols: list[str]) -> dict[str, float]:
+    """
+    Batch spot quotes from Financial Modeling Prep.
+
+    FMP moved from /api/v3 to /stable and plans differ in which paths they serve,
+    so the known variants are tried in order. Returns {SYMBOL: price} for whatever
+    resolved; callers fall back to their existing provider for the rest.
+    """
+    if not FMP_API_KEY or not symbols:
+        return {}
+
+    joined = ",".join(sorted({s.strip().upper() for s in symbols if s and s.strip()}))
+    if not joined:
+        return {}
+
+    variants = (
+        ("fmp", f"{FMP_BASE_URL}/stable/quote", {"symbol": joined}),
+        ("fmp", f"{FMP_BASE_URL}/api/v3/quote/{joined}", {}),
+        ("fmp", f"{FMP_BASE_URL}/stable/quote-short", {"symbol": joined}),
+    )
+
+    for provider, url, params in variants:
+        try:
+            data = _request_json_with_retry(
+                provider, "GET", url, params={**params, "apikey": FMP_API_KEY}
+            )
+        except Exception as exc:
+            print(f"[Price API] FMP request failed ({url}): {exc}")
+            continue
+
+        rows = data if isinstance(data, list) else ([data] if isinstance(data, dict) else [])
+        out: dict[str, float] = {}
+        for row in rows:
+            sym = str(row.get("symbol") or "").strip().upper() if isinstance(row, dict) else ""
+            price = _fmp_extract_price(row)
+            if sym and price is not None:
+                out[sym] = price
+        if out:
+            print(f"[Price API] FMP resolved {len(out)}/{len(joined.split(','))} symbols via {url}")
+            return out
+
+    print("[Price API] FMP returned no usable prices for " + joined)
+    return {}
 
 
 def _get_us_stock_price(symbol: str, executed_at: str) -> Optional[float]:
